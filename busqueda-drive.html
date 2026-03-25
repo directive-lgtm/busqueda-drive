@@ -30,6 +30,9 @@
   .btn-search { padding: 10px 24px; background: #1a73e8; color: white; border: none; border-radius: 24px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
   .btn-search:hover { background: #1557b0; }
   .btn-search:disabled { background: #dadce0; color: #80868b; cursor: not-allowed; }
+  .mode-btn { padding: 6px 14px; border: 1px solid #dadce0; border-radius: 16px; font-size: 12px; background: white; color: #5f6368; cursor: pointer; transition: all 0.15s; }
+  .mode-btn:hover { border-color: #1a73e8; color: #1a73e8; }
+  .mode-btn.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; font-weight: 500; }
 
   .filters-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #1a73e8; cursor: pointer; background: none; border: none; padding: 0; }
   .filters-row { display: none; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #f1f3f4; }
@@ -136,10 +139,17 @@
       <button class="btn-search" id="searchBtn" onclick="doSearch()">Buscar</button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <button class="filters-toggle" onclick="toggleFilters()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-        Filtros avanzados
-      </button>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <button class="filters-toggle" onclick="toggleFilters()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+          Filtros avanzados
+        </button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="searchModeGroup">
+          <button class="mode-btn active" data-mode="exact" onclick="setMode('exact')">Frase exacta</button>
+          <button class="mode-btn" data-mode="name" onclick="setMode('name')">Solo nombre</button>
+          <button class="mode-btn" data-mode="content" onclick="setMode('content')">En el contenido</button>
+        </div>
+      </div>
       <span id="activeFiltersLabel" style="font-size:12px;color:#1a73e8"></span>
     </div>
     <div class="filters-row" id="filtersRow">
@@ -226,7 +236,13 @@ const CLIENT_ID = '17946155425-ol98d4jomech47eduudg611i0ofln94l.apps.googleuserc
 const API_KEY = 'AIzaSyDU4n-8j-q1RXT-l4xzwwKnFbwdrv_cQvg';
 const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
 
-let tokenClient, accessToken, nextPageToken = null, currentView = 'grid', allFiles = [];
+let tokenClient, accessToken, nextPageToken = null, currentView = 'grid', allFiles = [], searchMode = 'exact';
+
+function setMode(mode) {
+  searchMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+}
+
 
 function signIn() {
   if (!tokenClient) {
@@ -271,7 +287,23 @@ function buildQuery() {
   const dt = document.getElementById('filterDateTo').value;
 
   let parts = ["trashed=false"];
-  if (text) parts.push(`fullText contains '${text.replace(/'/g, "\\'")}'`);
+
+  if (text) {
+    const escaped = text.replace(/'/g, "\\'");
+    if (searchMode === 'name') {
+      // Solo busca en el nombre del archivo
+      parts.push(`name contains '${escaped}'`);
+    } else if (searchMode === 'exact') {
+      // Frase exacta en nombre o contenido
+      parts.push(`(name contains '${escaped}' or fullText contains '${escaped}')`);
+    } else if (searchMode === 'content') {
+      // Cada palabra por separado en el contenido (AND)
+      const words = text.split(/\s+/).filter(Boolean);
+      const contentParts = words.map(w => `fullText contains '${w.replace(/'/g, "\\'")}'`);
+      parts.push(`(${contentParts.join(' and ')})`);
+    }
+  }
+
   if (type === 'image/') parts.push("mimeType contains 'image/'");
   else if (type === 'video/') parts.push("mimeType contains 'video/'");
   else if (type) parts.push(`mimeType='${type}'`);
