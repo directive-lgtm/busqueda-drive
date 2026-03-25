@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Búsqueda Avanzada Drive</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Google Sans', Arial, sans-serif; background: #f8f9fa; color: #202124; min-height: 100vh; }
+  
+  .header { background: white; padding: 16px 24px; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .header-logo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; color: #5f6368; }
+  .drive-icon { width: 28px; height: 28px; }
+  
+  .auth-section { padding: 48px 24px; text-align: center; }
+  .auth-card { background: white; border-radius: 12px; padding: 48px 32px; max-width: 400px; margin: 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .auth-card h2 { font-size: 22px; font-weight: 400; margin-bottom: 12px; color: #202124; }
+  .auth-card p { color: #5f6368; font-size: 14px; margin-bottom: 28px; line-height: 1.6; }
+  
+  .btn-google { display: inline-flex; align-items: center; gap: 10px; padding: 10px 24px; background: white; border: 1px solid #dadce0; border-radius: 4px; font-size: 14px; font-weight: 500; color: #3c4043; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; text-decoration: none; }
+  .btn-google:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  .btn-google svg { width: 18px; height: 18px; }
+
+  .main { display: none; padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  
+  .search-box { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .search-input-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .search-input { flex: 1; padding: 10px 16px; border: 1px solid #dadce0; border-radius: 24px; font-size: 15px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .search-input:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+  .btn-search { padding: 10px 24px; background: #1a73e8; color: white; border: none; border-radius: 24px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
+  .btn-search:hover { background: #1557b0; }
+  .btn-search:disabled { background: #dadce0; color: #80868b; cursor: not-allowed; }
+
+  .filters-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #1a73e8; cursor: pointer; background: none; border: none; padding: 0; }
+  .filters-row { display: none; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #f1f3f4; }
+  .filters-row.open { display: grid; }
+  
+  select, input[type="date"] { padding: 8px 12px; border: 1px solid #dadce0; border-radius: 8px; font-size: 13px; color: #3c4043; background: white; outline: none; width: 100%; }
+  select:focus, input[type="date"]:focus { border-color: #1a73e8; }
+  label { display: block; font-size: 12px; color: #5f6368; margin-bottom: 4px; }
+
+  .user-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .user-info { font-size: 13px; color: #5f6368; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  .avatar-placeholder { width: 32px; height: 32px; border-radius: 50%; background: #1a73e8; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; }
+  .btn-logout { font-size: 12px; color: #80868b; background: none; border: none; cursor: pointer; }
+  .btn-logout:hover { color: #d93025; }
+
+  .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .results-count { font-size: 13px; color: #5f6368; }
+  .view-toggle { display: flex; gap: 4px; }
+  .view-btn { padding: 6px 8px; border: none; background: none; cursor: pointer; border-radius: 4px; color: #5f6368; }
+  .view-btn.active { background: #e8f0fe; color: #1a73e8; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .results-list { display: flex; flex-direction: column; gap: 4px; }
+  
+  .file-card { background: white; border: 1px solid #e0e0e0; border-radius: 10px; padding: 14px; cursor: pointer; transition: box-shadow 0.2s, border-color 0.2s; text-decoration: none; display: block; }
+  .file-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.12); border-color: #bdc1c6; }
+  .file-card-icon { width: 36px; height: 36px; margin-bottom: 10px; }
+  .file-card-name { font-size: 13px; font-weight: 500; color: #202124; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-card-meta { font-size: 11px; color: #80868b; }
+  .file-card-owner { font-size: 11px; color: #5f6368; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+
+  .file-row { background: white; border-radius: 8px; padding: 10px 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.15s; text-decoration: none; }
+  .file-row:hover { background: #f1f3f4; }
+  .file-row-icon { width: 24px; height: 24px; flex-shrink: 0; }
+  .file-row-info { flex: 1; min-width: 0; }
+  .file-row-name { font-size: 14px; color: #202124; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-row-meta { font-size: 12px; color: #80868b; }
+  .file-row-owner { font-size: 12px; color: #5f6368; white-space: nowrap; }
+  .file-row-date { font-size: 12px; color: #80868b; white-space: nowrap; }
+
+  .status-msg { text-align: center; padding: 48px; color: #5f6368; font-size: 14px; }
+  .spinner { display: inline-block; width: 28px; height: 28px; border: 3px solid #f1f3f4; border-top-color: #1a73e8; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .load-more { display: block; margin: 20px auto 0; padding: 10px 28px; background: white; border: 1px solid #dadce0; border-radius: 4px; font-size: 14px; color: #1a73e8; cursor: pointer; font-weight: 500; }
+  .load-more:hover { background: #f8f9fa; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 500; }
+  .badge-shared { background: #e8f0fe; color: #1a73e8; }
+  .badge-own { background: #e6f4ea; color: #188038; }
+  
+  .error-msg { background: #fce8e6; color: #c5221f; border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 12px; display: none; }
+  .error-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <svg class="drive-icon" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+      <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+      <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/>
+      <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+      <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+      <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+      <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+    </svg>
+    Búsqueda Avanzada Drive
+  </div>
+  <div class="user-bar" id="userBar" style="display:none">
+    <div class="avatar-placeholder" id="userAvatar">?</div>
+    <div class="user-info" id="userName"></div>
+    <button class="btn-logout" onclick="signOut()">Cerrar sesión</button>
+  </div>
+</div>
+
+<!-- Auth -->
+<div class="auth-section" id="authSection">
+  <div class="auth-card">
+    <svg viewBox="0 0 87.3 78" style="width:56px;height:48px;display:block;margin:0 auto 20px" xmlns="http://www.w3.org/2000/svg">
+      <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+      <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/>
+      <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+      <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+      <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+      <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+    </svg>
+    <h2>Búsqueda avanzada en tu Drive</h2>
+    <p>Inicia sesión con tu cuenta de Google para buscar archivos con filtros avanzados respetando tus permisos.</p>
+    <button class="btn-google" onclick="signIn()">
+      <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Iniciar sesión con Google
+    </button>
+    <p style="margin-top:16px;font-size:12px;color:#80868b">Solo se accede a los archivos a los que tienes permiso.</p>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="main" id="mainSection">
+  <div class="search-box">
+    <div class="search-input-row">
+      <input type="text" class="search-input" id="searchInput" placeholder="Buscar archivos, documentos, carpetas..." />
+      <button class="btn-search" id="searchBtn" onclick="doSearch()">Buscar</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button class="filters-toggle" onclick="toggleFilters()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+        Filtros avanzados
+      </button>
+      <span id="activeFiltersLabel" style="font-size:12px;color:#1a73e8"></span>
+    </div>
+    <div class="filters-row" id="filtersRow">
+      <div>
+        <label>Tipo de archivo</label>
+        <select id="filterType">
+          <option value="">Todos los tipos</option>
+          <option value="application/vnd.google-apps.document">Google Docs</option>
+          <option value="application/vnd.google-apps.spreadsheet">Google Sheets</option>
+          <option value="application/vnd.google-apps.presentation">Google Slides</option>
+          <option value="application/vnd.google-apps.form">Google Forms</option>
+          <option value="application/pdf">PDF</option>
+          <option value="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word</option>
+          <option value="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">Excel</option>
+          <option value="image/">Imágenes</option>
+          <option value="video/">Videos</option>
+          <option value="application/vnd.google-apps.folder">Carpetas</option>
+        </select>
+      </div>
+      <div>
+        <label>Propiedad</label>
+        <select id="filterOwnership">
+          <option value="">Todos</option>
+          <option value="me">Mis archivos</option>
+          <option value="not me">Compartidos conmigo</option>
+          <option value="starred">Destacados</option>
+        </select>
+      </div>
+      <div>
+        <label>Modificado desde</label>
+        <input type="date" id="filterDateFrom" />
+      </div>
+      <div>
+        <label>Modificado hasta</label>
+        <input type="date" id="filterDateTo" />
+      </div>
+      <div>
+        <label>Ordenar por</label>
+        <select id="filterSort">
+          <option value="modifiedTime desc">Más reciente</option>
+          <option value="modifiedTime asc">Más antiguo</option>
+          <option value="name asc">Nombre A-Z</option>
+          <option value="name desc">Nombre Z-A</option>
+          <option value="quotaBytesUsed desc">Mayor tamaño</option>
+        </select>
+      </div>
+      <div>
+        <label>Resultados por página</label>
+        <select id="filterPageSize">
+          <option value="20">20</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div id="resultsSection" style="display:none">
+    <div class="results-header">
+      <div class="results-count" id="resultsCount"></div>
+      <div class="view-toggle">
+        <button class="view-btn active" id="viewGrid" onclick="setView('grid')" title="Vista cuadrícula">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button class="view-btn" id="viewList" onclick="setView('list')" title="Vista lista">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="2" rx="1"/><rect x="3" y="11" width="18" height="2" rx="1"/><rect x="3" y="18" width="18" height="2" rx="1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="resultsContainer"></div>
+    <button class="load-more" id="loadMoreBtn" style="display:none" onclick="loadMore()">Cargar más resultados</button>
+  </div>
+
+  <div class="status-msg" id="statusMsg">
+    <div style="font-size:40px;margin-bottom:12px">🔍</div>
+    Escribe algo para comenzar la búsqueda
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = '17946155425-ol98d4jomech47eduudg611i0ofln94l.apps.googleusercontent.com';
+const API_KEY = 'AIzaSyDU4n-8j-q1RXT-l4xzwwKnFbwdrv_cQvg';
+const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
+
+let tokenClient, accessToken, nextPageToken = null, currentView = 'grid', allFiles = [];
+
+function signIn() {
+  if (!tokenClient) {
+    showError('Google API no cargada aún. Por favor espera un momento.');
+    return;
+  }
+  tokenClient.requestAccessToken();
+}
+
+function signOut() {
+  google.accounts.oauth2.revoke(accessToken, () => {
+    accessToken = null;
+    document.getElementById('authSection').style.display = 'block';
+    document.getElementById('mainSection').style.display = 'none';
+    document.getElementById('userBar').style.display = 'none';
+  });
+}
+
+function toggleFilters() {
+  document.getElementById('filtersRow').classList.toggle('open');
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('viewGrid').classList.toggle('active', v === 'grid');
+  document.getElementById('viewList').classList.toggle('active', v === 'list');
+  renderFiles(allFiles);
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 6000);
+}
+
+function buildQuery() {
+  const text = document.getElementById('searchInput').value.trim();
+  const type = document.getElementById('filterType').value;
+  const own = document.getElementById('filterOwnership').value;
+  const df = document.getElementById('filterDateFrom').value;
+  const dt = document.getElementById('filterDateTo').value;
+
+  let parts = ["trashed=false"];
+  if (text) parts.push(`fullText contains '${text.replace(/'/g, "\\'")}'`);
+  if (type === 'image/') parts.push("mimeType contains 'image/'");
+  else if (type === 'video/') parts.push("mimeType contains 'video/'");
+  else if (type) parts.push(`mimeType='${type}'`);
+  if (own === 'me') parts.push("'me' in owners");
+  else if (own === 'not me') parts.push("not 'me' in owners");
+  else if (own === 'starred') parts.push("starred=true");
+  if (df) parts.push(`modifiedTime >= '${df}T00:00:00'`);
+  if (dt) parts.push(`modifiedTime <= '${dt}T23:59:59'`);
+
+  return parts.join(' and ');
+}
+
+function updateActiveLabel() {
+  const parts = [];
+  if (document.getElementById('filterType').value) parts.push('tipo');
+  if (document.getElementById('filterOwnership').value) parts.push('propiedad');
+  if (document.getElementById('filterDateFrom').value || document.getElementById('filterDateTo').value) parts.push('fecha');
+  document.getElementById('activeFiltersLabel').textContent = parts.length ? `Filtros: ${parts.join(', ')}` : '';
+}
+
+async function doSearch() {
+  nextPageToken = null;
+  allFiles = [];
+  updateActiveLabel();
+  await fetchFiles(true);
+}
+
+async function loadMore() {
+  await fetchFiles(false);
+}
+
+async function fetchFiles(reset) {
+  if (!accessToken) return;
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Buscando…';
+  document.getElementById('statusMsg').innerHTML = '<div class="spinner"></div><br>Buscando archivos…';
+  document.getElementById('statusMsg').style.display = 'block';
+  if (reset) {
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('resultsContainer').innerHTML = '';
+  }
+
+  const q = buildQuery();
+  const sort = document.getElementById('filterSort').value;
+  const ps = document.getElementById('filterPageSize').value;
+  const fields = 'nextPageToken,files(id,name,mimeType,modifiedTime,size,owners,shared,starred,webViewLink,iconLink,parents)';
+
+  let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=${encodeURIComponent(sort)}&pageSize=${ps}&fields=${encodeURIComponent(fields)}&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+  if (nextPageToken) url += `&pageToken=${nextPageToken}`;
+
+  try {
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || 'Error en la búsqueda'); }
+    const data = await res.json();
+    nextPageToken = data.nextPageToken || null;
+    const files = data.files || [];
+    if (reset) allFiles = files;
+    else allFiles = [...allFiles, ...files];
+
+    document.getElementById('statusMsg').style.display = 'none';
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('resultsCount').textContent = `${allFiles.length} archivo${allFiles.length !== 1 ? 's' : ''} encontrado${allFiles.length !== 1 ? 's' : ''}${nextPageToken ? '+' : ''}`;
+    document.getElementById('loadMoreBtn').style.display = nextPageToken ? 'block' : 'none';
+    renderFiles(allFiles);
+  } catch(e) {
+    showError('Error: ' + e.message);
+    document.getElementById('statusMsg').innerHTML = '⚠️ No se pudo completar la búsqueda.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Buscar';
+  }
+}
+
+function mimeIcon(mime) {
+  const icons = {
+    'application/vnd.google-apps.document': 'https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.document',
+    'application/vnd.google-apps.spreadsheet': 'https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.spreadsheet',
+    'application/vnd.google-apps.presentation': 'https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.presentation',
+    'application/vnd.google-apps.form': 'https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.form',
+    'application/vnd.google-apps.folder': 'https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.google-apps.folder',
+    'application/pdf': 'https://drive-thirdparty.googleusercontent.com/16/type/application/pdf',
+  };
+  for (const k of Object.keys(icons)) if (mime === k) return icons[k];
+  if (mime.startsWith('image/')) return 'https://drive-thirdparty.googleusercontent.com/16/type/image/png';
+  if (mime.startsWith('video/')) return 'https://drive-thirdparty.googleusercontent.com/16/type/video/mp4';
+  return 'https://drive-thirdparty.googleusercontent.com/16/type/application/octet-stream';
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  const b = parseInt(bytes);
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+  return (b/1073741824).toFixed(1) + ' GB';
+}
+
+function ownerName(file) {
+  if (file.owners && file.owners.length > 0) return file.owners[0].displayName;
+  return '';
+}
+
+function renderFiles(files) {
+  const c = document.getElementById('resultsContainer');
+  if (currentView === 'grid') {
+    c.className = 'results-grid';
+    c.innerHTML = files.map(f => `
+      <a class="file-card" href="${f.webViewLink || '#'}" target="_blank" rel="noopener">
+        <img class="file-card-icon" src="${mimeIcon(f.mimeType)}" onerror="this.style.display='none'" />
+        <div class="file-card-name" title="${f.name}">${escHtml(f.name)}</div>
+        <div class="file-card-meta">${fmtDate(f.modifiedTime)}${f.size ? ' · ' + fmtSize(f.size) : ''}</div>
+        <div class="file-card-owner">
+          <span class="badge ${f.shared ? 'badge-shared' : 'badge-own'}">${f.shared ? 'Compartido' : 'Propio'}</span>
+          ${ownerName(f) ? '<span>' + escHtml(ownerName(f)) + '</span>' : ''}
+        </div>
+      </a>
+    `).join('');
+  } else {
+    c.className = 'results-list';
+    c.innerHTML = files.map(f => `
+      <a class="file-row" href="${f.webViewLink || '#'}" target="_blank" rel="noopener">
+        <img class="file-row-icon" src="${mimeIcon(f.mimeType)}" onerror="this.style.display='none'" />
+        <div class="file-row-info">
+          <div class="file-row-name" title="${f.name}">${escHtml(f.name)}</div>
+          <div class="file-row-meta">${ownerName(f) ? escHtml(ownerName(f)) + ' · ' : ''}${fmtSize(f.size)}</div>
+        </div>
+        <span class="badge ${f.shared ? 'badge-shared' : 'badge-own'}" style="flex-shrink:0">${f.shared ? 'Compartido' : 'Propio'}</span>
+        <div class="file-row-date">${fmtDate(f.modifiedTime)}</div>
+      </a>
+    `).join('');
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+window.gapiLoaded = function() {
+  gapi.load('client', async () => {
+    await gapi.client.init({ apiKey: API_KEY, discoveryDocs: [] });
+  });
+};
+
+window.gisLoaded = function() {
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: async (resp) => {
+      if (resp.error) { showError('Error de autenticación: ' + resp.error); return; }
+      accessToken = resp.access_token;
+      const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+      const user = await userRes.json();
+      document.getElementById('userAvatar').textContent = (user.name || user.email || '?')[0].toUpperCase();
+      document.getElementById('userName').textContent = user.email || '';
+      document.getElementById('userBar').style.display = 'flex';
+      document.getElementById('authSection').style.display = 'none';
+      document.getElementById('mainSection').style.display = 'block';
+    }
+  });
+};
+</script>
+
+<script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+<script async defer src="https://accounts.google.com/gso/library/apis/auth/googled.js" onload="gisLoaded()"></script>
+<script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+
+</body>
+</html>
